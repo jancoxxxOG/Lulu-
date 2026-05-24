@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>🐱 Lulu Still Alive</title>
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        background: #111;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        font-family: Arial, sans-serif;
+        overflow: hidden;
+    }
+    canvas {
+        border: 4px solid #fff;
+        image-rendering: pixelated;
+        background: #f7f7f7;
+    }
+    #score {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        color: white;
+        font-size: 24px;
+        font-weight: bold;
+    }
+    #title {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        color: #FF8C00;
+        font-size: 28px;
+        font-weight: bold;
+    }
+    #gameOver {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: #ff4444;
+        font-size: 38px;
+        display: none;
+        text-align: center;
+        line-height: 1.4;
+    }
+</style>
+</head>
+<body>
+
+<div id="title">LULU STILL ALIVE</div>
+<div id="score">0</div>
+<canvas id="canvas" width="800" height="300"></canvas>
+
+<div id="gameOver">
+    💥 BOOM!<br>
+    Help, please save Lulu!<br>
+    <span style="font-size:24px;">Press SPACE or Tap to try again</span>
+</div>
+
+<script>
+// ==================== LULU STILL ALIVE ====================
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const gameOverEl = document.getElementById('gameOver');
+
+let score = 0;
+let gameSpeed = 5;
+let isJumping = false;
+let isGameOver = false;
+let frame = 0;
+
+const lulu = {
+    x: 50,
+    y: 200,
+    width: 50,
+    height: 45,
+    velocity: 0,
+    gravity: 0.8,
+    jumpPower: -18
+};
+
+const groundY = 250;
+let obstacles = [];
+
+document.addEventListener('keydown', e => {
+    if ((e.key === ' ' || e.key === 'Spacebar') && !isJumping && !isGameOver) {
+        lulu.velocity = lulu.jumpPower;
+        isJumping = true;
+    }
+    if (e.key === ' ' && isGameOver) resetGame();
+});
+
+canvas.addEventListener('touchstart', () => {
+    if (!isJumping && !isGameOver) {
+        lulu.velocity = lulu.jumpPower;
+        isJumping = true;
+    }
+    if (isGameOver) resetGame();
+});
+
+function drawLulu() {
+    ctx.fillStyle = '#FF8C00';
+    ctx.fillRect(lulu.x + 5, lulu.y + 10, 35, 25);     // body
+    ctx.fillRect(lulu.x + 30, lulu.y, 25, 25);         // head
+    ctx.fillRect(lulu.x + 32, lulu.y - 8, 10, 12);     // ear left
+    ctx.fillRect(lulu.x + 45, lulu.y - 8, 10, 12);     // ear right
+    ctx.fillRect(lulu.x + 3, lulu.y + 15, 10, 8);      // tail
+    
+    ctx.fillStyle = '#000';
+    ctx.fillRect(lulu.x + 38, lulu.y + 8, 6, 8);       // eye left
+    ctx.fillRect(lulu.x + 50, lulu.y + 8, 6, 8);       // eye right
+    
+    ctx.fillStyle = '#FF69B4';
+    ctx.fillRect(lulu.x + 52, lulu.y + 15, 5, 4);      // nose
+}
+
+function drawGround() {
+    ctx.fillStyle = '#333';
+    ctx.fillRect(0, groundY + 10, canvas.width, canvas.height - groundY);
+}
+
+function drawBomb(obs) {
+    const x = obs.x;
+    const y = obs.y;
+    
+    ctx.fillStyle = '#222222';
+    ctx.beginPath();
+    ctx.arc(x + 18, y + 22, 18, 0, Math.PI * 2);
+    ctx.fill();
+    
+    ctx.fillStyle = '#444444';
+    ctx.beginPath();
+    ctx.arc(x + 13, y + 17, 8, 0, Math.PI * 2);
+    ctx.fill();
+    
+    ctx.strokeStyle = '#FFD700';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x + 28, y + 8);
+    ctx.lineTo(x + 35, y - 5);
+    ctx.stroke();
+    
+    ctx.fillStyle = '#FF4500';
+    ctx.fillRect(x + 34, y - 8, 5, 5);
+}
+
+function update() {
+    if (isGameOver) return;
+
+    frame++;
+    score += 1;
+    scoreEl.textContent = Math.floor(score / 5);
+
+    if (score % 400 === 0) gameSpeed += 0.6;
+
+    lulu.velocity += lulu.gravity;
+    lulu.y += lulu.velocity;
+
+    if (lulu.y >= groundY - lulu.height) {
+        lulu.y = groundY - lulu.height;
+        lulu.velocity = 0;
+        isJumping = false;
+    }
+
+    if (frame % 70 === 0) {
+        obstacles.push({
+            x: canvas.width,
+            y: groundY - 48,
+            width: 38,
+            height: 48
+        });
+    }
+
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+        obstacles[i].x -= gameSpeed;
+
+        if (
+            lulu.x + lulu.width > obstacles[i].x &&
+            lulu.x < obstacles[i].x + obstacles[i].width &&
+            lulu.y + lulu.height > obstacles[i].y &&
+            lulu.y < obstacles[i].y + obstacles[i].height
+        ) {
+            isGameOver = true;
+            gameOverEl.style.display = 'block';
+        }
+
+        if (obstacles[i].x + obstacles[i].width < 0) {
+            obstacles.splice(i, 1);
+        }
+    }
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawGround();
+    drawLulu();
+    obstacles.forEach(obs => drawBomb(obs));
+}
+
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+function resetGame() {
+    obstacles = [];
+    score = 0;
+    gameSpeed = 5;
+    lulu.y = groundY - lulu.height;
+    lulu.velocity = 0;
+    isJumping = false;
+    isGameOver = false;
+    gameOverEl.style.display = 'none';
+    frame = 0;
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
